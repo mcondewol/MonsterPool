@@ -1,6 +1,5 @@
-// Pista, gradas, rampas, aros, barreras y la meta, siguiendo las curvas.
-// La altura de cada rampa es 2.1; game.js usa el mismo número para el salto.
-// Las rampas impares son impulsadores (franjas celestes).
+// Pista, gradas, obstáculos, aros y la meta, siguiendo las curvas.
+// En vez de rampas: aceite, bloques y cajas de poder.
 function trackBox(dist, lat, z, length, width, height, color, rise = 0) {
   let back = dist - length / 2, front = dist + length / 2;
   let u = lat - width / 2, v = lat + width / 2, top = z + height;
@@ -38,17 +37,20 @@ function withMesh(fn) {
   return mesh;
 }
 
-function ramp(d, lateral, turbo) {
-  let edge = turbo ? [1, 0.92, 0.15] : gold;
-  trackBox(d - 5, lateral, 0.025, 10, 4.7, 0.03, turbo ? [0.05, 0.32, 0.36] : coal, 2.1);
-  for (let j of [-1, 1]) trackBox(d - 5, lateral + j * 2.25, 0.055, 10, 0.2, 0.05, edge, 2.1);
-  if (!turbo) return;
-  for (let n = 0; n < 4; n++) {
-    let sd = d - 8.4 + n * 2.15;
-    let len = 0.5;
-    let along = sd - len / 2 - (d - 10);
-    trackBox(sd, lateral, 0.055 + 0.21 * along - 0.02, len, 3.3, 0.045, n % 2 ? edge : [0.15, 0.95, 0.98], 0.21 * len);
-  }
+function oilPatch(d, lateral) {
+  trackBox(d, lateral, 0.03, 9, 3.6, 0.04, [0.1, 0.12, 0.08]);
+  trackBox(d, lateral, 0.06, 4, 1.5, 0.025, [0.22, 0.24, 0.16]);
+}
+
+function roadBlock(d, lateral) {
+  trackBox(d, lateral, 0, 1.6, 4.2, 1.15, [0.42, 0.44, 0.48]);
+  trackBox(d, lateral, 0.7, 1.65, 4.35, 0.2, [0.95, 0.72, 0.1]);
+}
+
+function crateAt(d, lateral) {
+  trackBox(d, lateral, 0.12, 1.35, 1.35, 1.25, [0.98, 0.78, 0.08]);
+  trackBox(d, lateral, 1.3, 0.72, 0.72, 0.12, cream);
+  trackBox(d, lateral, 1.15, 0.18, 0.18, 0.28, coal);
 }
 
 function build() {
@@ -75,19 +77,18 @@ function build() {
   }
 
   let lanes = [0, 1, 0, -1, -1, 0, 1, 1, 0, -1, 0, 0, 1, -1, 0, 1];
+  let kinds = ["crate", "oil", "block"];
   let n = 0;
-  for (let d = 75; d < trackLength - 55; d += 78) {
+  for (let d = 90; d < trackLength - 55; d += 82) {
     let l = lanes[n % lanes.length];
-    let a = l * 5.5;
-    let turbo = n % 2 === 1;
-    let item = { d, l, hit: false, turbo };
+    let kind = kinds[n % kinds.length];
+    let ringLane = l === 0 ? 1 : 0;
+    let item = { d, l, kind, ringLane, ringAt: d + 14, ringTaken: false, taken: false, wet: false };
     items.push(item);
-    ramp(d, a, turbo);
-    item.ring = withMesh(() => ringOnTrack(d + 10, a, 6.25));
-    let wall = l === 1 ? -1 : l + 1;
-    item.wall = wall;
-    trackBox(d, wall * 5.5, 0, 1.4, 4.7, 1.45, red);
-    for (let k = -2; k <= 2; k++) trackBox(d - 0.71, wall * 5.5 + k, 0.48, 0.04, 0.48, 0.51, cream);
+    if (kind === "oil") oilPatch(d, l * 5.5);
+    if (kind === "block") roadBlock(d, l * 5.5);
+    if (kind === "crate") item.box = withMesh(() => crateAt(d, l * 5.5));
+    item.ring = withMesh(() => ringOnTrack(d + 14, ringLane * 5.5, 2.15));
     n++;
   }
 

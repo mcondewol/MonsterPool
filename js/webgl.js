@@ -39,6 +39,22 @@ function quad(a, b, c, d, C) {
   for (let p of [a, b, c, a, c, d]) verts.push(...p, ...n, ...C, -1);
 }
 
+function truckQuad(a, b, c, d, C) {
+  let n = unit(cross(sub(b, a), sub(c, a)));
+  for (let p of [a, b, c, a, c, d]) verts.push(...p, ...n, ...C, 0);
+}
+
+function truckBox(x, y, z, L, D, H, C) {
+  let A = x - L / 2, B = x + L / 2, U = y - D / 2, V = y + D / 2, T = z + H;
+  let a = [A, U, z], b = [B, U, z], c = [B, V, z], d = [A, V, z];
+  let e = [A, U, T], f = [B, U, T], h = [B, V, T], j = [A, V, T];
+  truckQuad(e, f, h, j, C);
+  truckQuad(a, b, f, e, C);
+  truckQuad(b, c, h, f, C);
+  truckQuad(c, d, j, h, C);
+  truckQuad(d, a, e, j, C);
+}
+
 function box(x, y, z, L, D, H, C, rise = 0) {
   let A = x - L / 2, B = x + L / 2, U = y - D / 2, V = y + D / 2, T = z + H;
   let a = [A, U, z], b = [B, U, z], c = [B, V, z], d = [A, V, z];

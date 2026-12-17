@@ -13,9 +13,9 @@ function play() {
     gain.gain.value = 0.095;
   }
   if (state !== "pause") {
-    s = lane = y = z = vz = points = clock = tilt = flash = boost = 0;
+    s = lane = y = z = vz = points = clock = tilt = flash = boost = vy = kick = sway = nose = camSide = 0;
     hp = 3;
-    for (let a of items) a.hit = false;
+    resetRace();
     $("notice").textContent = "";
   }
   state = "run";
@@ -29,9 +29,10 @@ function stop(mode) {
   if (gain) gain.gain.value = 0;
   $("panel").hidden = false;
   $("hud").hidden = $("keys").hidden = true;
-  $("tag").textContent = "MONSTERPOOL   /   ESTADIO 01";
-  $("title").textContent = mode === "pause" ? "PAUSA" : mode === "win" ? "¡META!" : "FIN DE CARRERA";
-  $("info").textContent = Math.floor(s) + " m  ·  " + points + " de " + items.length + " aros  ·  " + clock.toFixed(1) + " s";
+  let place = standings().findIndex((x) => x.mine) + 1;
+  $("tag").textContent = playerName().toUpperCase() + "   /   ESTADIO 01";
+  $("title").textContent = mode === "pause" ? "PAUSA" : mode === "win" ? (place === 1 ? "¡GANASTE!" : place + "º PUESTO") : "FIN DE CARRERA";
+  $("info").textContent = place + "º  ·  " + Math.floor(s) + " m  ·  " + points + " aros  ·  " + clock.toFixed(1) + " s";
   $("start").textContent = mode === "pause" ? "CONTINUAR ▶" : "VOLVER A JUGAR";
   $("notice").textContent = "";
 }
@@ -40,6 +41,10 @@ function action(k) {
   if (k === "pause") {
     if (state === "run") stop("pause");
     else if (state === "pause") play();
+    return;
+  }
+  if (k === "power") {
+    usePower(null);
     return;
   }
   if (state !== "run") return;
@@ -77,65 +82,40 @@ function update(dt) {
   drive(dt);
   clock += dt;
   boost = Math.max(0, boost - dt * 7);
-  let speed = Math.min(38, 22 + clock * 0.85) + boost, prev = s;
-  s = Math.min(trackLength, s + dt * speed);
-  y += (lane * 5.5 - y) * (1 - Math.exp(-10 * dt));
+  slow = Math.max(0, slow - dt);
+  hurt = Math.max(0, hurt - dt);
+  kick *= Math.exp(-3.4 * dt);
+  vy *= Math.exp(-2.2 * dt);
+  sway *= Math.exp(-2.2 * dt);
+  nose *= Math.exp(-3.2 * dt);
+  let curve = bendAt(s);
+  camSide += (Math.max(-7.4, Math.min(7.4, curve * 48)) - camSide) * (1 - Math.exp(-2.8 * dt));
+  let speed = (Math.min(38, 22 + clock * 0.85) + boost) * (slow > 0 ? 0.55 : 1), prev = s;
+  s = Math.max(0, Math.min(trackLength, s + dt * (speed + kick)));
+  let grip = 1 / (1 + Math.abs(vy) * 0.45);
+  y += (lane * 5.5 - y) * (1 - Math.exp(-10 * grip * dt));
+  y += vy * dt;
   flash -= dt;
   if (flash < 0) $("notice").textContent = "";
 
-  let ground = 0, slope = 0;
   vz -= 26 * dt;
   z += vz * dt;
-
-  for (let a of items) {
-    let gap = a.d - s;
-    if (Math.abs(y - a.l * 5.5) < 2.35 && gap < 10 && gap >= 0) {
-      ground = 2.1 * (1 - gap / 10);
-      slope = 0.207;
-    }
-    if (prev < a.d && s >= a.d) {
-      if (Math.abs(y - a.l * 5.5) < 2.35 && z < 2.4) {
-        z = 2.1;
-        if (a.turbo) {
-          vz = 12;
-          boost = Math.max(boost, 20);
-          tone(240, 980, 0.34);
-          message("¡IMPULSO!");
-        } else {
-          vz = 10;
-          tone(160, 540, 0.28);
-        }
-      }
-      if (Math.abs(y - a.wall * 5.5) < 3.6 && z < 1.35) {
-        hp--;
-        boost = 0;
-        tone(98, 22, 0.38);
-        message("−1 VIDA");
-        if (!hp) {
-          stop("lose");
-          return;
-        }
-      }
-    }
-    if (!a.hit && Math.abs(gap + 10) < 1.6 && Math.abs(y - a.l * 5.5) < 2 && Math.abs(z + 2 - 6.25) < 1.75) {
-      a.hit = true;
-      points++;
-      tone(690, 1390, 0.24);
-      message("¡ARO!  +1");
-    }
-  }
-
-  if (z <= ground) {
+  if (z <= 0) {
     if (vz < -6) tone(80, 35, 0.12);
-    z = ground;
+    z = 0;
     vz = 0;
   }
-  tilt += ((z > ground + 0.01 ? vz * 0.019 : slope) - tilt) * Math.min(1, dt * 13);
+  tilt += ((z > 0.01 ? vz * 0.019 : 0) - tilt) * Math.min(1, dt * 13);
   if (motor) motor.frequency.value = 44 + speed * 2 + Math.sin(clock * 12) * 2 + vz;
+  if (raceStep(dt, prev, speed)) return;
 
-  $("score").textContent = "◉  " + points + " / " + items.length;
-  $("speed").textContent = Math.floor(s) + " m  ·  " + Math.round(speed * 3.6) + " km/h";
+  let all = standings();
+  let place = all.findIndex((x) => x.mine) + 1;
+  $("score").textContent = place + "º" + (all[0].mine ? "" : "  " + all[0].name);
+  $("speed").textContent = Math.floor(s) + " m  ·  " + Math.round((speed + kick) * 3.6) + " km/h";
   $("life").textContent = "♥ ".repeat(hp);
+  $("power").textContent = power ? powerLabel[power] : "PODER";
+  $("power").classList.toggle("ready", !!power);
   $("bar").style.width = (100 * s / trackLength) + "%";
   if (s >= trackLength) {
     tone(410, 1350, 0.75);
@@ -156,8 +136,10 @@ function render(t) {
   let menu = state === "menu";
   let ang = 0.68 + 0.33 * Math.sin(t * 0.0004);
   let heading = poseAt(s).heading;
-  let eye = menu ? [-10 * Math.cos(ang), -10 * Math.sin(ang), 2.1] : trackPoint(s - 10, y * 0.86, 6.6 + z * 0.58);
-  let target = menu ? [0, 0, h > w ? 1 : 2] : trackPoint(s + 7, y * 0.8, 1.45 + z * 0.38);
+  let lean = Math.min(1, Math.abs(camSide) / 7.4);
+  let eyeLat = Math.max(-7.3, Math.min(7.3, y * (0.75 - lean * 0.45) + camSide));
+  let eye = menu ? [-10 * Math.cos(ang), -10 * Math.sin(ang), 2.1] : trackPoint(s - (10 - lean * 5.4), eyeLat, 6.5 - lean * 1.1 + z * 0.4);
+  let target = menu ? [0, 0, h > w ? 1 : 2] : trackPoint(s + (7 - lean * 4.6), y * 0.7, 1.5 + z * 0.3);
   if (menu && w > h) {
     target[0] -= Math.sin(ang) * 2;
     target[1] += Math.cos(ang) * 2;
@@ -165,11 +147,14 @@ function render(t) {
   let f = unit(sub(target, eye)), side = unit(cross(f, [0, 0, 1]));
   for (let [k, v] of Object.entries({
     eye, forward: f, side, up: cross(side, f), car: trackPoint(s, y, 1 + z),
-    aspect: w / h, wheel: s, pitch: tilt, yaw: heading + (y - lane * 5.5) * 0.042
+    aspect: w / h, wheel: s, pitch: tilt, yaw: heading + (y - lane * 5.5) * 0.042, paint: 0
   })) uniform(k, v);
   draw(arena);
-  for (let a of items) if (!a.hit) draw(a.ring);
-  draw(truck);
+  for (let a of items) {
+    if (a.ring && !a.ringTaken) draw(a.ring);
+    if (a.kind === "crate" && a.box && !a.taken) draw(a.box);
+  }
+  drawRaceExtras();
 }
 
 function tick(t) {
@@ -207,25 +192,28 @@ async function boot() {
 
   truck = buffer(v);
   build();
-  let km = (trackLength / 1000).toFixed(1).replace(/\.0$/, "");
-  $("info").innerHTML = "Recorré " + km + " km y atrapá los aros dorados.<br>Aceleración automática. Las rampas celestes te impulsan. Esquivá las barreras rojas.<br>Flechas ← → cambian de carril · ↑ o espacio para saltar · P pausa";
+  buildRaceMeshes();
+  chooseTruck(0);
   $("start").disabled = false;
   $("start").textContent = "JUGAR  ▶";
   $("start").onclick = play;
-  for (let id of ["left", "right", "jump", "pause"]) {
+  $("pick-pool").onclick = () => chooseTruck(0);
+  $("pick-wolv").onclick = () => chooseTruck(1);
+  for (let id of ["left", "right", "jump", "pause", "power"]) {
     $(id).onpointerdown = (e) => {
       e.preventDefault();
       action(id);
     };
   }
   window.onkeydown = (e) => {
-    let arrows = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1, KeyA: 1, KeyD: 1, Space: 1, KeyP: 1, Escape: 1 };
+    let arrows = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1, KeyA: 1, KeyD: 1, KeyX: 1, Space: 1, KeyP: 1, Escape: 1 };
     if (arrows[e.code]) e.preventDefault();
     held[e.code] = true;
     if (e.repeat) return;
     if (e.code === "ArrowLeft" || e.code === "KeyA") { action("left"); steerWait = 0.22; }
     else if (e.code === "ArrowRight" || e.code === "KeyD") { action("right"); steerWait = 0.22; }
     else if (e.code === "ArrowUp" || e.code === "Space") action("jump");
+    else if (e.code === "ArrowDown" || e.code === "KeyX") action("power");
     else if (e.code === "KeyP" || e.code === "Escape") action("pause");
     else if (e.code === "Enter" && state !== "run") play();
   };
@@ -236,6 +224,15 @@ async function boot() {
     if (document.hidden && state === "run") stop("pause");
   };
   requestAnimationFrame(tick);
+}
+
+function chooseTruck(style) {
+  if (state === "run" || state === "pause") return;
+  playerStyle = style;
+  $("pick-pool").classList.toggle("on", style === 0);
+  $("pick-wolv").classList.toggle("on", style === 1);
+  $("title").innerHTML = style ? "MONSTER<em>WOLV</em>" : "MONSTER<em>POOL</em>";
+  $("info").innerHTML = "Elegí tu camión y corré contra los otros.<br>Esquivá los bloques y el aceite. Las cajas amarillas dan poderes.<br>Flechas ← → carril · ↑ saltar · ↓ o X usar poder · P pausa";
 }
 
 boot().catch((e) => {

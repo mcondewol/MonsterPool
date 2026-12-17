@@ -96,6 +96,15 @@ function poseAt(dist) {
   };
 }
 
+function bendAt(dist) {
+  let ahead = poseAt(dist + 14).heading;
+  let behind = poseAt(dist - 8).heading;
+  let curve = ahead - behind;
+  if (curve > Math.PI) curve -= Math.PI * 2;
+  if (curve < -Math.PI) curve += Math.PI * 2;
+  return curve;
+}
+
 function trackPoint(dist, lateral, z) {
   let p = poseAt(dist);
   let r = rightOf(p.heading);

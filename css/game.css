@@ -109,8 +109,33 @@ button:active {
   margin: 4px;
 }
 
-#keys button:last-child {
+#keys #jump {
   background: #e92f2b;
+}
+
+#keys #power.ready {
+  background: #f5c518;
+  color: #1b1403;
+}
+
+#pick {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+#pick button {
+  background: #151a29;
+  box-shadow: 0 4px #0006;
+}
+
+#pick button.on {
+  background: #f3312c;
+}
+
+#pick #pick-wolv.on {
+  background: #e2b20a;
+  color: #1a1402;
 }
 
 #bar {

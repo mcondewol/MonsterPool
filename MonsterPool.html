@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>MonsterPool • Salto de estadio</title>
+  <title>MonsterPool • MonsterWolv</title>
   <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
@@ -21,12 +21,17 @@
       <button id="left">◀</button>
       <button id="right">▶</button>
     </div>
+    <button id="power">PODER</button>
     <button id="jump">SALTAR</button>
   </div>
   <div id="panel">
     <small id="tag">ESTADIO  /  01</small>
     <h1 id="title">MONSTER<em>POOL</em></h1>
-    <p id="info">Recorré la pista y atrapá los aros dorados.<br>Aceleración automática. Las rampas celestes te impulsan. Esquivá las barreras rojas.<br>Flechas ← → cambian de carril · ↑ o espacio para saltar · P pausa</p>
+    <p id="info">Elegí tu camión y corré contra los otros.<br>Esquivá los bloques y el aceite. Las cajas amarillas dan poderes.<br>Flechas ← → carril · ↑ saltar · ↓ o X usar poder · P pausa</p>
+    <div id="pick">
+      <button type="button" id="pick-pool" class="on">MONSTERPOOL</button>
+      <button type="button" id="pick-wolv">MONSTERWOLV</button>
+    </div>
     <button id="start" disabled>CARGANDO…</button>
   </div>
   <script src="js/state.js"></script>
@@ -36,6 +41,7 @@
   <script src="js/stadium.js"></script>
   <script src="js/truck-data.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/race.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>
