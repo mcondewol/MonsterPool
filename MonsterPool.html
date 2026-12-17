@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>MonsterPool • Salto de estadio</title>
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+  <canvas id="screen3"></canvas>
+  <div id="hud" hidden>
+    <div id="score"></div>
+    <div id="speed"></div>
+    <div id="life"></div>
+    <button id="pause" aria-label="Pausa">Ⅱ</button>
+  </div>
+  <div id="bar"></div>
+  <div id="notice"></div>
+  <div id="keys" hidden>
+    <div>
+      <button id="left">◀</button>
+      <button id="right">▶</button>
+    </div>
+    <button id="jump">SALTAR</button>
+  </div>
+  <div id="panel">
+    <small id="tag">ESTADIO  /  01</small>
+    <h1 id="title">MONSTER<em>POOL</em></h1>
+    <p id="info">Recorré la pista y atrapá los aros dorados.<br>Aceleración automática. Las rampas celestes te impulsan. Esquivá las barreras rojas.<br>Flechas ← → cambian de carril · ↑ o espacio para saltar · P pausa</p>
+    <button id="start" disabled>CARGANDO…</button>
+  </div>
+  <script src="js/state.js"></script>
+  <script src="js/shaders.js"></script>
+  <script src="js/webgl.js"></script>
+  <script src="js/track.js"></script>
+  <script src="js/stadium.js"></script>
+  <script src="js/truck-data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
